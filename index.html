@@ -378,7 +378,7 @@ footer{max-width:1280px;margin:0 auto;padding-block:0 30px;padding-left:max(16px
 </main>
 <footer>원본: NSK 구름베어링(CAT.1102)·NSK 정밀 구름베어링(CAT.1254)·NSK/NTN/JNS/IKO 니들베어링 카탈로그, NTN 캠·롤러팔로워 메이커 대응표에서 추출. 표의 숫자는 PDF에서 자동으로 뽑은 값이라, 근거 페이지의 노란 줄과 대조해 확인하세요. 최신 값은 <a href="https://www.oss.nsk.com/kr/" target="_blank" rel="noopener">NSK 온라인 카탈로그</a>에서도 확인할 수 있습니다.</footer>
 <script src="sfx.js?v=1"></script>
-<script src="fit.js?v=1"></script>
+<script src="fit.js?v=2"></script>
 <script>
 (() => {
 const $ = s => document.querySelector(s);
@@ -1018,7 +1018,7 @@ const CALCS = {
         else {
           st.push({h:`축 공차 ${sc}`, ref:'tolS', f:'축 지름의 치수차 (위 · 아래)', s:`d = ${mm(v.d)} mm → ${rl}`, r:`${sg(t[0])} ~ ${sg(t[1])} µm`});
           const mx = t[0]-bl, mn = t[1]-0;
-          st.push({h:'축과 내륜의 끼워맞춤', f:'죔새 = 축 치수 − 베어링 내경 (+ 죔새, − 틈새)', s:`최대 = ${sg(t[0])} − (${sg(bl)}) = ${sg(mx)} · 최소 = ${sg(t[1])} − 0 = ${sg(mn)}`, r:fitWord(mn, mx, 'in')});
+          st.push({h:'축과 내륜의 끼워맞춤', f:'죔새 = 축 치수 − 베어링 내경 (+ 죔새, − 틈새)', s:`최대 = ${sg(t[0])} − (${sg(bl)}) = ${sg(mx)}<br>최소 = ${sg(t[1])} − 0 = ${sg(mn)}`, r:fitWord(mn, mx, 'in')});
           out.push(`축 <b>${esc(sc)}</b> → ${fitWord(mn, mx, 'in')}`);
         }
       }
@@ -1032,7 +1032,7 @@ const CALCS = {
         else {
           st.push({h:`하우징 구멍 공차 ${hc}`, ref:'tolH', f:'구멍 지름의 치수차 (위 · 아래)', s:`D = ${mm(v.D)} mm → ${fmtN(F.HR[j])} 초과 ${fmtN(F.HR[j+1])} 이하`, r:`${sg(t[0])} ~ ${sg(t[1])} µm`});
           const mx = t[0]-ol, mn = t[1]-0;
-          st.push({h:'하우징과 외륜의 끼워맞춤', f:'틈새 = 구멍 치수 − 베어링 외경 (+ 틈새, − 죔새)', s:`최대 = ${sg(t[0])} − (${sg(ol)}) = ${sg(mx)} · 최소 = ${sg(t[1])} − 0 = ${sg(mn)}`, r:fitWord(-mx, -mn, 'out')});
+          st.push({h:'하우징과 외륜의 끼워맞춤', f:'틈새 = 구멍 치수 − 베어링 외경 (+ 틈새, − 죔새)', s:`최대 = ${sg(t[0])} − (${sg(ol)}) = ${sg(mx)}<br>최소 = ${sg(t[1])} − 0 = ${sg(mn)}`, r:fitWord(-mx, -mn, 'out')});
           out.push(`하우징 <b>${esc(hc)}</b> → ${fitWord(-mx, -mn, 'out')}`);
         }
       }
