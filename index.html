@@ -284,6 +284,8 @@ footer{max-width:1280px;margin:0 auto;padding-block:0 30px;padding-left:max(16px
   #imgs:not(.zoom) > .pg.land{flex:0 0 190%}
   .swipe-tip.on{display:block;font-size:12.5px;color:var(--accent);background:var(--accent-soft);border-radius:4px;padding:6px 10px}
 }
+.clrt th.on,.clrt td.on{background:var(--accent-soft);font-weight:600}
+.clrt td{font-family:var(--f-mono);text-align:center}.clrt th{text-align:center}
 </style>
 
 <style>
@@ -376,6 +378,7 @@ footer{max-width:1280px;margin:0 auto;padding-block:0 30px;padding-left:max(16px
 </main>
 <footer>원본: NSK 구름베어링(CAT.1102)·NSK 정밀 구름베어링(CAT.1254)·NSK/NTN/JNS/IKO 니들베어링 카탈로그, NTN 캠·롤러팔로워 메이커 대응표에서 추출. 표의 숫자는 PDF에서 자동으로 뽑은 값이라, 근거 페이지의 노란 줄과 대조해 확인하세요. 최신 값은 <a href="https://www.oss.nsk.com/kr/" target="_blank" rel="noopener">NSK 온라인 카탈로그</a>에서도 확인할 수 있습니다.</footer>
 <script src="sfx.js?v=1"></script>
+<script src="fit.js?v=1"></script>
 <script>
 (() => {
 const $ = s => document.querySelector(s);
@@ -898,7 +901,41 @@ function nxTable(title, list, notes, ref){
 }
 
 /* ======================= 계산기 ======================= */
-const REFP = () => ({life:[0,'A24'], fh:[0,'A25'], peq:[0,'A31'], ex:[0,'A34'], speed:[0,'A37']});
+const REFP = () => ({life:[0,'A24'], fh:[0,'A25'], peq:[0,'A31'], ex:[0,'A34'], speed:[0,'A37'], fitS:[0,'A84'], fitH:[0,'A85'], tolS:[0,'p.18'], tolH:[0,'p.20'], clrDG:[0,'A89'], clrCY:[0,'A91'], clrSP:[0,'A92']});
+const fmtU = x => (Math.round(x*10)/10).toLocaleString('en-US');
+function fitWord(mn, mx){
+  if(mn >= 0) return `죔새 ${fmtU(mn)} ~ ${fmtU(mx)} µm (항상 죔새)`;
+  if(mx <= 0) return `틈새 ${fmtU(-mx)} ~ ${fmtU(-mn)} µm (항상 틈새)`;
+  return `중간 끼워맞춤 — 최대 죔새 ${fmtU(mx)} µm · 최대 틈새 ${fmtU(-mn)} µm`;
+}
+function fitRec(v){
+  const d = v.d, bt = v.bt, rot = v.rot, ld = v.load, notes = [];
+  const BT = ['볼베어링','원통·테이퍼 롤러','자동조심 롤러'][bt], LD = ['경하중','보통하중','중하중·충격'][ld];
+  const pick = list => { for(const [lim, s, lab] of list) if(d <= lim) return [s, lab||s]; return [null, null]; };
+  let s = null, sLab = null, h = null, cond;
+  if(rot===1){ s = v.mv ? 'g6' : 'h6'; sLab = s; h = ['M7','N7','P7'][ld]; cond = `외륜 회전 · ${LD}`; notes.push('외륜 회전 하중: 외륜은 하우징에서 축방향으로 움직이지 않습니다 (표 9.4). 정밀이 필요하면 축 g5·h5, 대형은 f6도 씁니다 (표 9.2).'); if(ld===2) notes.push('박육 하우징·큰 충격하중이면 P7입니다.'); }
+  else if(rot===3){ s = 'js6'; sLab = 'js6 (j6)'; h = 'H7'; cond = '축방향 하중만'; notes.push('축방향 하중만 받을 때 하우징은 표 9.4에 따로 없어 일반값 H7로 보여 줍니다.'); }
+  else {
+    cond = `${rot===2?'하중 방향 부정':'내륜 회전'} · ${LD} · ${BT} · d ${mm(d)} mm`;
+    const T = {
+      0:{0:[[18,'js5'],[100,'js6','js6 (j6)'],[200,'k6']], 1:[[40,'js6','js6 (j6)'],[140,'k6'],[200,'m6']], 2:[]},
+      1:{0:[[18,'js5','js5~6 (j5~6)'],[100,'k5','k5~6'],[140,'m5','m5~6'],[200,'m6'],[280,'n6']], 1:[[40,'k5','k5~6'],[100,'m5','m5~6'],[140,'m6'],[200,'n6'],[400,'p6']], 2:[[40,'k5','k5~6'],[65,'m5','m5~6'],[100,'m6'],[140,'n6'],[280,'p6'],[500,'r6'],[1e9,'r7']]},
+      2:{0:[], 1:[[50,null],[140,'n6'],[200,'p6'],[1e9,'r6']], 2:[[50,null],[100,'n6'],[140,'p6'],[200,'r6'],[500,'r7']]}
+    };
+    [s, sLab] = pick(T[ld][bt]);
+    if(s==='r7'){ notes.push('추천은 r7이지만 이 앱 공차표에는 r7을 넣지 않아 r6 값으로 계산했습니다. r7 치수는 부표 9(p.19)에서 확인하세요.'); s = 'r6'; }
+    if(!s && ld===0 && bt===2) notes.push('자동조심 롤러의 경하중 조건은 표 9.2에 없습니다. 보통하중 기준을 참고하세요.');
+    if(!s && ld===2 && bt===0) notes.push('볼베어링의 중하중 조건은 표 9.2에 없습니다.');
+    if(ld===2) notes.push('중하중·충격하중에서는 CN보다 큰 틈새(C3 등)의 베어링이 필요합니다 (표 9.2 비고).');
+    if(ld===1 && bt!==2) notes.push('단열 테이퍼롤러·단열 앵귤러 볼베어링은 k5·m5 대신 k6·m6을 써도 됩니다.');
+    if(ld===0 && bt===0 && d<=18) notes.push('내경 18 mm 이하 고정도 볼베어링은 h5를 씁니다.');
+    h = rot===2 ? ['JS7','K7','M7'][ld] : 'H7';
+    if(rot===2) notes.push(ld===0 ? '하중 방향 부정 · 경하중: JS7(J7)이면 외륜이 축방향으로 움직일 수 있습니다.' : '하중 방향 부정: 외륜은 원칙적으로 축방향으로 움직이지 않습니다 (표 9.4).');
+    else notes.push('내륜 회전 하중의 하우징은 일반적으로 H7입니다. 플러머블록은 H8, 축·내륜이 고온이면 G7 (표 9.4).');
+  }
+  return {s, sLab, h, cond, notes};
+}
+
 const refBtn = k => { const [c,l] = REFP()[k]; return `<button data-ref="${k}">근거 ${esc(l)}</button>`; };
 const CALCS = {
   life:{title:'정격수명 계산', sub:'하중(kg)·회전수로 수명 시간',
@@ -946,14 +983,90 @@ const CALCS = {
       if(isFinite(v.d) && isFinite(v.D)){ const dm = (v.d+v.D)/2; st.push({h:'dmn 값 (참고)', ref:'speed', f:'dmn = (d + D) / 2 × n', s:`= (${mm(v.d)} + ${mm(v.D)}) / 2 × ${fmtN(v.n)}`, r:`= ${fmtN(dm*v.n)}`}); }
       const ok = ratio <= 1, warn = ratio > 0.8 && ok;
       return {st, cls: ok ? (warn?'':'ok') : 'bad', ver:`사용 회전수 ${fmtN(v.n)} rpm ${ok?'≤':'>'} 허용 ${fmtN(lim)} rpm → <b>${ok?(warn?'사용 가능 (80% 이상 — 발열·윤활 주의)':'사용 가능'):'초과 (형식·윤활 재검토)'}</b><br><span class="hint">허용회전수는 하중이 작고(P/C ≤ 0.06 정도) 냉각이 보통인 조건의 값입니다. 하중이 크거나 접촉 시일(DDU) 형이면 더 낮아집니다 (A37~). 시일·실드형은 치수표의 해당 칸 값을 쓰세요.</span>`};
+    }},
+  fit:{title:'끼워맞춤 검토', sub:'축·하우징 공차 추천과 죔새·틈새(µm)',
+    fields:[
+      {id:'model',label:'형번',type:'model'},
+      {id:'d',label:'내경 d (mm)',auto:'d'},
+      {id:'D',label:'외경 D (mm)',auto:'D'},
+      {id:'bt',label:'베어링 형식',type:'select',opts:[['볼베어링',0],['원통·테이퍼 롤러 (니들 포함)',1],['자동조심 롤러',2]],def:0},
+      {id:'rot',label:'회전 조건',type:'select',opts:[['내륜 회전 (축이 돈다 · 일반적)',0],['외륜 회전 (축 고정 · 바퀴·풀리)',1],['하중 방향 부정 (진동·불평형)',2],['축방향 하중만',3]],def:0},
+      {id:'load',label:'하중 크기 (P = 등가하중)',type:'select',opts:[['경하중 · 변동하중 (P ≤ 0.06 Cr)',0],['보통하중 (0.06~0.13 Cr)',1],['중하중 · 충격하중 (P > 0.13 Cr)',2]],def:1},
+      {id:'mv',label:'내륜이 축 위에서 움직여야 하나',type:'select',opts:[['움직일 필요 없음 (h6)',0],['쉽게 움직여야 함 (g6)',1]],def:0,show:v=>v.rot===1},
+      {id:'sc',label:'축 공차',type:'select',opts:[['추천값 자동',''],...['f6','g5','g6','h5','h6','h7','h8','js5','js6','j5','j6','k5','k6','m5','m6','n6','p6','r6'].map(x=>[x,x])],def:0},
+      {id:'hc',label:'하우징 구멍 공차',type:'select',opts:[['추천값 자동',''],...['G7','H6','H7','H8','J6','J7','JS6','JS7','K6','K7','M6','M7','N6','N7','P6','P7'].map(x=>[x,x])],def:0}
+    ],
+    run(v){
+      const F = window.FITDATA, st = [];
+      const rng = (R, x) => { for(let i=0;i<R.length-1;i++) if(x>R[i] && x<=R[i+1]) return i; return -1; };
+      const sg = x => x>0 ? '+'+fmtU(x) : x<0 ? '−'+fmtU(-x) : '0';
+      const rec = fitRec(v), sc = v.sc || rec.s, hc = v.hc || rec.h;
+      st.push({h:'추천 공차 (NSK 표 9.2 · 9.4)', ref:'fitS', f:esc(rec.cond), s:`축 ${esc(rec.sLab||'표에 없음')} · 하우징 ${esc(rec.h||'—')}`, r:`사용: 축 ${esc(sc||'—')} · 하우징 ${esc(hc||'—')}${v.sc||v.hc?' (직접 선택)':''}`});
+      const out = [], notes = [...rec.notes];
+      if((v.sc && v.sc!==rec.s) || (v.hc && v.hc!==rec.h)) notes.unshift(`표 추천은 축 ${rec.sLab||'없음'} · 하우징 ${rec.h||'—'}입니다. 직접 고른 공차로 계산했습니다.`);
+      // 축
+      const i = rng(F.SR, v.d);
+      if(i<0) notes.push(`내경 ${mm(v.d)} mm는 공차표 범위(3 초과 2,000 이하) 밖입니다.`);
+      else if(!sc) notes.push('이 조건은 표 9.2에 추천 공차가 없습니다. 축 공차를 직접 고르거나 메이커에 문의하세요.');
+      else {
+        let t = null, rl = `${fmtN(F.SR[i])} 초과 ${fmtN(F.SR[i+1])} 이하`;
+        if(sc==='r6'){ const r = F.r6.find(r => v.d>r[0] && v.d<=r[1]); if(r){ t = [r[2], r[3]]; rl = `${fmtN(r[0])} 초과 ${fmtN(r[1])} 이하`; } }
+        else t = F.sh[sc] && F.sh[sc][i];
+        const bl = F.bore[i];
+        st.push({h:'베어링 내경 공차 (0급·보통급)', ref:'tolS', f:'평면 내 평균 내경의 치수차 Δdmp', s:`d = ${mm(v.d)} mm → ${fmtN(F.SR[i])} 초과 ${fmtN(F.SR[i+1])} 이하`, r:`0 ~ ${sg(bl)} µm`});
+        if(!t){ notes.push(`축 ${sc} 공차는 이 지름 구간에 표가 없습니다 (부표 9).`); }
+        else {
+          st.push({h:`축 공차 ${sc}`, ref:'tolS', f:'축 지름의 치수차 (위 · 아래)', s:`d = ${mm(v.d)} mm → ${rl}`, r:`${sg(t[0])} ~ ${sg(t[1])} µm`});
+          const mx = t[0]-bl, mn = t[1]-0;
+          st.push({h:'축과 내륜의 끼워맞춤', f:'죔새 = 축 치수 − 베어링 내경 (+ 죔새, − 틈새)', s:`최대 = ${sg(t[0])} − (${sg(bl)}) = ${sg(mx)} · 최소 = ${sg(t[1])} − 0 = ${sg(mn)}`, r:fitWord(mn, mx, 'in')});
+          out.push(`축 <b>${esc(sc)}</b> → ${fitWord(mn, mx, 'in')}`);
+        }
+      }
+      // 하우징
+      const j = rng(F.HR, v.D);
+      if(j<0) notes.push(`외경 ${mm(v.D)} mm는 하우징 공차표 범위(10 초과 2,500 이하) 밖입니다.`);
+      else if(hc){
+        const t = F.hs[hc] && F.hs[hc][j], ol = F.od[j];
+        st.push({h:'베어링 외경 공차 (0급·보통급)', ref:'tolH', f:'평면 내 평균 외경의 치수차 ΔDmp', s:`D = ${mm(v.D)} mm → ${fmtN(F.HR[j])} 초과 ${fmtN(F.HR[j+1])} 이하`, r:`0 ~ ${sg(ol)} µm`});
+        if(!t) notes.push(`하우징 ${hc} 공차는 이 지름 구간에 표가 없습니다 (부표 10).`);
+        else {
+          st.push({h:`하우징 구멍 공차 ${hc}`, ref:'tolH', f:'구멍 지름의 치수차 (위 · 아래)', s:`D = ${mm(v.D)} mm → ${fmtN(F.HR[j])} 초과 ${fmtN(F.HR[j+1])} 이하`, r:`${sg(t[0])} ~ ${sg(t[1])} µm`});
+          const mx = t[0]-ol, mn = t[1]-0;
+          st.push({h:'하우징과 외륜의 끼워맞춤', f:'틈새 = 구멍 치수 − 베어링 외경 (+ 틈새, − 죔새)', s:`최대 = ${sg(t[0])} − (${sg(ol)}) = ${sg(mx)} · 최소 = ${sg(t[1])} − 0 = ${sg(mn)}`, r:fitWord(-mx, -mn, 'out')});
+          out.push(`하우징 <b>${esc(hc)}</b> → ${fitWord(-mx, -mn, 'out')}`);
+        }
+      }
+      return {st, reply: out.map(x => x.replace(/<[^>]+>/g,'')).join(' / ') + ' (0급 베어링 기준)', ver:`${out.join('<br>') || '계산할 수 있는 항목이 없습니다.'}${notes.length?`<br><span class="hint">${notes.map(esc).join('<br>')}</span>`:''}<br><span class="hint">베어링 공차는 0급(보통급) 기준입니다. 이 표는 강철 중실축 기준이며 중공축·경합금 하우징은 더 강한 끼워맞춤이 필요할 수 있습니다 (A82~).</span>`};
+    }},
+  clr:{title:'내부틈새 확인', sub:'C2·CN·C3·C4·C5 레이디얼 틈새 (µm)',
+    fields:[
+      {id:'model',label:'형번',type:'model'},
+      {id:'d',label:'내경 d (mm)',auto:'d'},
+      {id:'ct',label:'베어링 형식',type:'select',opts:[['깊은홈 볼베어링',0],['원통롤러 (원통구멍 · 호환성)',1],['자동조심 롤러 · 원통구멍',2],['자동조심 롤러 · 테이퍼구멍 (K)',3]],def:0},
+      {id:'cc',label:'틈새 기호',type:'select',opts:[['CN (보통 · 표기 없음)','CN'],['C2','C2'],['C3','C3'],['C4','C4'],['C5','C5']],def:0}
+    ],
+    run(v){
+      const F = window.FITDATA, st = [], K = ['C2','CN','C3','C4','C5'];
+      const tb = [['dg','표 9.9 깊은홈 볼베어링','clrDG'],['cy','표 9.14 원통롤러 (호환성)','clrCY'],['sp','표 9.15 자동조심 롤러 · 원통구멍','clrSP'],['spk','표 9.15 자동조심 롤러 · 테이퍼구멍','clrSP']][v.ct];
+      const T = F.clr[tb[0]], r = T.find(r => v.d>r[0] && v.d<=r[1]) || (v.d<=T[0][1] && T[0][0]===0 ? T[0] : null);
+      if(!r){ return {st:[{h:'표 구간 찾기', ref:tb[2], f:tb[1], s:`d = ${mm(v.d)} mm`, r:`표 범위(${fmtN(T[0][0])} 초과 ${fmtN(T[T.length-1][1])} 이하) 밖`}], cls:'bad', ver:`내경 ${mm(v.d)} mm는 ${esc(tb[1])} 범위 밖입니다. 메이커에 문의하세요.`}; }
+      const k = K.indexOf(v.cc), lo = r[2+2*k], hi = r[3+2*k];
+      const rl = r[0]===0 ? `${fmtN(r[1])} 이하` : `${fmtN(r[0])} 초과 ${fmtN(r[1])} 이하`;
+      st.push({h:'표 구간 찾기', ref:tb[2], f:tb[1], s:`d = ${mm(v.d)} mm`, r:rl});
+      st.push({h:`${v.cc} 레이디얼 내부틈새`, ref:tb[2], f:'최소 ~ 최대 (µm)', s:`${v.cc}: ${lo==null?'—':fmtN(lo)} ~ ${hi==null?'—':fmtN(hi)} µm`, r: lo==null ? '이 구간에는 값이 없습니다' : `= ${(lo/1000).toFixed(3)} ~ ${(hi/1000).toFixed(3)} mm`});
+      const row = K.map((c,q) => `<td class="${c===v.cc?'on':''}">${r[2+2*q]==null?'—':`${fmtN(r[2+2*q])}~${fmtN(r[3+2*q])}`}</td>`).join('');
+      const note = v.ct===0 ? '측정 틈새로 쓸 때는 측정하중에 의한 증가량을 보정해야 합니다 (A89 비고).' : v.ct===3 ? '테이퍼구멍은 설치하며 밀어 넣는 양만큼 틈새가 줄어듭니다 (A118 표 14.1 감소량 참고).' : '끼워맞춤 죔새와 내·외륜 온도차만큼 운전 중 틈새가 줄어듭니다 (A94~).';
+      return {st, reply:`${tb[1]} · d ${mm(v.d)} mm → ${v.cc} ${lo==null?'값 없음':`${fmtN(lo)} ~ ${fmtN(hi)} µm`} (C2 ${r[2]}~${r[3]} · CN ${r[4]}~${r[5]} · C3 ${r[6]}~${r[7]} · C4 ${r[8]}~${r[9]}${r[10]==null?'':` · C5 ${r[10]}~${r[11]}`} µm)`, cls: lo==null ? 'bad' : '', ver:`${esc(tb[1])} · d ${mm(v.d)} mm (${rl}) → <b>${v.cc} ${lo==null?'값 없음':`${fmtN(lo)} ~ ${fmtN(hi)} µm`}</b><div class="tw" style="margin-top:8px"><table class="st clrt"><thead><tr>${K.map(c=>`<th class="${c===v.cc?'on':''}">${c}</th>`).join('')}</tr></thead><tbody><tr>${row}</tr></tbody></table></div><span class="hint">${note} 단위 µm.</span>`};
     }}
 };
 const CALC_GUIDE = {
   life:{when:'이 베어링, 이 하중·회전수로 몇 시간 쓰나?', inp:'레이디얼 하중(<b>kg</b>), 회전수(rpm), 충격 정도(하중계수). 액셜 하중이 있으면 X·Y 직접 입력', res:'수명 시간(h)과 연수, 수명계수 fh. 형번을 넣으면 Cr과 볼/롤러 구분이 자동으로 채워집니다.'},
+  fit:{when:'축·하우징 공차를 뭘로 해야 하나? 이 공차면 죔새가 얼마인가?', inp:'형번(내경·외경 자동), 베어링 형식, 회전 조건, 하중 크기. 공차를 직접 고르면 그 공차로 계산', res:'NSK 표 9.2·9.4 추천 공차와, 0급 베어링 기준 죔새·틈새 범위(µm). 근거 버튼으로 공차표 원본을 엽니다.'},
+  clr:{when:'C3 틈새가 몇 µm인가? 고객이 틈새 값을 물을 때', inp:'형번(내경 자동), 형식, 틈새 기호(형번에 C3 등이 있으면 자동 선택)', res:'선택한 틈새 범위(µm·mm)와 C2~C5 전체 값. NSK 표 9.9·9.14·9.15 기준.'},
   speed:{when:'이 회전수로 돌려도 되나?', inp:'사용 회전수(rpm), 윤활(그리스/오일)', res:'카탈로그 허용회전수 대비 사용률(%). 80%가 넘으면 주의, 100% 넘으면 재검토.'}
 };
 let calcState = {id:'life', vals:{}, spec:null, src:{}};
-function specsByModel(text){ if(!S || !text) return []; const z = normKey(text); let r = S.filter(s => s.z===z || s.vz.includes(z)); if(!r.length) r = S.filter(s => s.z.startsWith(z)).slice(0,40); return r.slice(0,40); }
+function specsByModel(text){ if(!S || !text) return []; const z = normKey(text); let r = S.filter(s => s.z===z || s.vz.includes(z)); if(!r.length) r = S.filter(s => s.z.startsWith(z)).slice(0,40); if(!r.length){ const sx = window.SFX && SFX.parse(text, null); r = specHits(sx && sx.base ? normKey(sx.base) : z); } return r.slice(0,40); }
 function renderCalc(){
   const c = CALCS[calcState.id], v = calcState.vals, spec = calcState.spec, cands = specsByModel(v.model||'');
   let h = `<div><div class="cpick">${Object.entries(CALCS).map(([k,cc])=>`<button data-cp="${k}" class="${calcState.id===k?'on':''}"><b>${esc(cc.title)}</b><span>${esc(cc.sub)}</span></button>`).join('')}</div></div><div class="panel"><h2>${esc(c.title)}</h2>`;
@@ -995,6 +1108,12 @@ function fillFromSpec(s){
   const map = {Cr: s.Cr ?? s.Ca, ng: s.ng, no: s.no, d: s.d, D: s.D};
   for(const k in map){ if(map[k]!=null && isFinite(map[k])){ calcState.vals[k] = String(map[k]); calcState.src[k] = lab; } }
   if(calcState.id==='life') calcState.vals.kind = /볼/.test(s.fam) && !/롤러/.test(s.fam) ? 0 : 1;
+  const mdl = String(calcState.vals.model||s.m||'').toUpperCase();
+  if(calcState.id==='fit') calcState.vals.bt = /자동조심롤러|자동조심 롤러/.test(s.fam) ? 2 : (/롤러|니들/.test(s.fam) && !/볼/.test(s.fam)) ? 1 : 0;
+  if(calcState.id==='clr'){
+    calcState.vals.ct = /자동조심롤러|자동조심 롤러/.test(s.fam) ? (/^\d{5}[A-Z]*K/.test(mdl) ? 3 : 2) : /원통/.test(s.fam) ? 1 : 0;
+    const cm = /C([2-5])(?!\d)/.exec(mdl.replace(/^[A-Z]*\d+/, '')); calcState.vals.cc = cm ? ({2:1,3:2,4:3,5:4})[cm[1]] : 0;
+  }
 }
 function openCalc(id, si){ calcState.id = id; calcState.vals = {}; calcState.spec = null; calcState.src = {}; if(si!=null){ const s = S[si]; calcState.vals.model = s.m; fillFromSpec(s); } setTab('calc'); renderCalc(); }
 
@@ -1063,7 +1182,7 @@ function calcReplyText(){
   const c = CALCS[calcState.id], L = calcState.last; if(!L) return '';
   const v = calcState.vals, spec = calcState.spec, nv = numVals(), cond = [];
   c.fields.forEach(f => { if(f.type==='model' || (f.show && !f.show(nv)) || f.auto) return; let val; if(f.type==='select') val = f.opts[v[f.id] ?? f.def][0]; else { val = v[f.id] ?? f.def ?? ''; if(val===''||val==null) return; } cond.push(`${f.label.replace(/ · .*$/,'')}: ${val}`); });
-  return [`[${c.title}] ${spec?spec.m:(v.model||'')}${spec?` (${spec.mk} ${D.pages[spec.i].l})`:''}`, `조건: ${cond.slice(0,6).join(', ')}`, `결과: ${plain(L.r.ver).split('\n')[0]}`, '상세 계산서(입력 조건·공식·근거 페이지)는 PDF로 첨부드립니다.', '※ 카탈로그 공식에 따른 참고값입니다.', '', sign()].join('\n');
+  return [`[${c.title}] ${spec?spec.m:(v.model||'')}${spec?` (${spec.mk} ${D.pages[spec.i].l})`:''}`, `조건: ${cond.slice(0,6).join(', ')}`, `결과: ${L.r.reply || plain(L.r.ver).split('\n')[0]}`, '상세 계산서(입력 조건·공식·근거 페이지)는 PDF로 첨부드립니다.', '※ 카탈로그 공식에 따른 참고값입니다.', '', sign()].join('\n');
 }
 
 /* ======================= 비교표 ======================= */
@@ -1123,7 +1242,7 @@ function openHelp(){
   <h4>근거 페이지 · 비교표 · 회신</h4>
   <ul><li>결과 줄을 누르면 카탈로그 원본 페이지가 열리고 해당 줄이 노란색으로 표시됩니다. 페이지를 PDF 1장으로 저장해 고객에게 보낼 수 있습니다.</li><li>왼쪽 체크박스로 2개 이상 고르면 아래에 「비교표」 버튼이 생깁니다 → 엑셀·PDF 저장, 카톡·메일용 회신 문구 복사.</li></ul>
   <h4>계산기</h4>
-  <ul><li>정격수명: 형번(또는 Cr)·하중·회전수를 넣으면 수명 시간과 사용 연수를 계산합니다.</li><li>허용회전수: 사용 회전수가 카탈로그 허용값 안에 드는지 확인합니다 (시일형·DDU는 낮아짐).</li></ul>
+  <ul><li>정격수명: 형번(또는 Cr)·하중·회전수를 넣으면 수명 시간과 사용 연수를 계산합니다.</li><li>허용회전수: 사용 회전수가 카탈로그 허용값 안에 드는지 확인합니다 (시일형·DDU는 낮아짐).</li><li>끼워맞춤 검토: 형번·회전 조건·하중 크기를 고르면 NSK 표 9.2·9.4의 추천 축·하우징 공차와, 0급 베어링 기준 죔새·틈새(µm)를 계산합니다. 공차를 직접 골라 비교할 수도 있습니다.</li><li>내부틈새 확인: 깊은홈 볼·원통롤러·자동조심롤러의 C2~C5 레이디얼 틈새(µm)를 보여 줍니다. 형번에 C3 같은 기호가 있으면 자동으로 고릅니다.</li></ul>
   <h4>휴대폰에서</h4>
   <ul><li>브라우저 메뉴의 「홈 화면에 추가」를 누르면 앱처럼 바로 열립니다. 비밀번호는 한 번 넣으면 그 기기에서 30일 동안 기억합니다.</li><li>처음 열 때 자료(약 16 MB, 압축 전송 시 더 작음)를 받으므로 와이파이에서 한 번 열어 두면 이후 빠릅니다. 원본 페이지는 볼 때마다 해당 부분만 받습니다.</li></ul>
   <p class="hint" style="margin:0">숫자는 PDF에서 자동으로 읽은 값입니다. 견적·납품 전에는 근거 페이지의 원본 숫자와 대조해 주세요.</p>
