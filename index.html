@@ -1349,6 +1349,47 @@ else {
     else { $('#gate-err').textContent = '비밀번호가 틀렸습니다.'; $('#gate-pw').select(); }
   });
 }
+
+/* ======================= 뒤로가기 · 제목 눌러 첫 화면 (THK 앱과 같은 방식) =======================
+   화면 깊이 = 열린 창(모달) + 원본 보기 + 첫 탭(치수로 찾기)이 아닌 탭 + 검색어.
+   깊이가 늘면 history에 한 칸씩 쌓고, 뒤로가기는 한 단계씩 되돌린다. */
+const curTab = () => ['dim','search','nx','calc'].find(k => $('#t-'+k).classList.contains('on')) || 'dim';
+const navDepth = () => {
+  const m = document.querySelector('.modal:not([hidden])') ? 1 : 0, v = $('#viewer').hidden ? 0 : 1, tb = curTab();
+  const t = tb !== 'dim' ? 1 : 0, q = tb === 'search' && ($('#q').value || '').trim().length >= 2 ? 1 : 0;
+  return {m, v, t, q, n: m + v + t + q};
+};
+let navD = 0, navSkip = 0, navTmr = 0;
+function navSync(){
+  if($('#gate')) return;
+  const n = navDepth().n;
+  try{
+    if(n > navD){ while(navD < n) history.pushState({brg: ++navD}, ''); }
+    else if(n < navD){ const k = navD - n; navD = n; navSkip++; history.go(-k); }
+  }catch(_){}
+}
+function goHome(){
+  document.querySelectorAll('.modal').forEach(m => m.hidden = true);
+  closeView(); $('#q').value = ''; run('');
+  setTab('dim'); window.scrollTo({top: 0}); navSync();
+}
+window.addEventListener('popstate', () => {
+  if(navSkip){ navSkip--; return; }
+  if(navD > 0){
+    navD--;
+    const st = navDepth();
+    if(st.n > navD){
+      if(st.m) document.querySelectorAll('.modal').forEach(m => m.hidden = true);
+      else if(st.v) closeView();
+      else if(st.q){ $('#q').value = ''; run(''); window.scrollTo({top: 0}); }
+      else if(st.t){ setTab('dim'); window.scrollTo({top: 0}); }
+    }
+  }
+  navSync();
+});
+['click','input','keyup','change'].forEach(ev => document.addEventListener(ev, () => { clearTimeout(navTmr); navTmr = setTimeout(navSync, 320); }, true));
+(() => { const h = document.querySelector('.brand h1'); if(!h) return; h.setAttribute('role','button'); h.tabIndex = 0; h.title = '첫 화면으로'; h.style.cursor = 'pointer'; h.addEventListener('click', goHome); h.addEventListener('keydown', e => { if(e.key === 'Enter') goHome(); }); })();
+setTimeout(navSync, 1500);
 })();
 </script>
 </body>
